@@ -2,6 +2,8 @@
  * Typed API client for the SecBleau backend.
  */
 
+import type { Point, Polygon } from 'geojson';
+
 const BASE = '/api/v1';
 
 export interface AreaProperties {
@@ -20,6 +22,7 @@ export interface AreaProperties {
   temperature_c: number | null;
   humidity_pct: number | null;
   wind_speed_ms: number | null;
+  hull: Polygon | null;
   bbox_sw_lon: number | null;
   bbox_sw_lat: number | null;
   bbox_ne_lon: number | null;
@@ -100,20 +103,19 @@ export interface ReportOut {
 }
 
 export interface ClusterProperties {
-  clusterId: number;
+  clusterId?: number;
   name: string;
-  southWestLat: string;
-  southWestLon: string;
-  northEastLat: string;
-  northEastLon: string;
+  southWestLat?: string;
+  southWestLon?: string;
+  northEastLat?: string;
+  northEastLon?: string;
   dryness_score: number | null;
   area_count: number;
-  hull: { type: string; coordinates: unknown } | null;
 }
 
 export interface ClusterFeature {
   type: 'Feature';
-  geometry: { type: string; coordinates: [number, number] };
+  geometry: Point | Polygon;
   properties: ClusterProperties;
 }
 
