@@ -74,6 +74,7 @@ async def get_conditions(db: AsyncSession = Depends(get_db)):
             .where(
                 WeatherReading.area_id.in_(area_ids),
                 WeatherReading.recorded_at >= cutoff_7d,
+                WeatherReading.recorded_at <= now,
                 WeatherReading.precipitation_mm.isnot(None),
             )
             .group_by(text("1"))
@@ -81,19 +82,19 @@ async def get_conditions(db: AsyncSession = Depends(get_db)):
         )
         hourly_rows = hourly_result.all()
 
-        # Rain totals — past observations only (exclude forecast rows > now)
-        rain_72h = round(sum(
-            float(r.avg_mm or 0) for r in hourly_rows
-            if cutoff_72h <= _make_tz_aware(r.hour) <= now
-        ), 2)
-        rain_48h = round(sum(
-            float(r.avg_mm or 0) for r in hourly_rows
-            if cutoff_48h <= _make_tz_aware(r.hour) <= now
-        ), 2)
-        rain_24h = round(sum(
-            float(r.avg_mm or 0) for r in hourly_rows
-            if cutoff_24h <= _make_tz_aware(r.hour) <= now
-        ), 2)
+        # Hour-ending buckets use (cutoff, now] even at an exact hour.
+        history = [
+            r for r in hourly_rows if cutoff_72h < _make_tz_aware(r.hour) <= now
+        ]
+
+        def rain_total(cutoff: datetime) -> float:
+            return round(sum(
+                float(r.avg_mm) for r in history if _make_tz_aware(r.hour) > cutoff
+            ), 2)
+
+        rain_72h = rain_total(cutoff_72h)
+        rain_48h = rain_total(cutoff_48h)
+        rain_24h = rain_total(cutoff_24h)
 
         # hours_since_rain — most recent *past* hour with avg precipitation >= threshold
         last_rain_hour = None
@@ -112,8 +113,7 @@ async def get_conditions(db: AsyncSession = Depends(get_db)):
         # Chart shows only last 72 h
         hourly_rain = [
             {"hour": _make_tz_aware(r.hour).isoformat(), "mm": round(float(r.avg_mm or 0), 2)}
-            for r in hourly_rows
-            if _make_tz_aware(r.hour) >= cutoff_72h
+            for r in history
         ]
 
         # Most recent *past* weather reading for current conditions
