@@ -265,14 +265,14 @@
           const p = f.properties;
           return {
             type: 'Feature' as const,
-            geometry: f.geometry as any,
+            geometry: f.geometry,
             properties: { _color: scoreToColor(p.dryness_score), name: p.name },
           };
         });
 
       (map.getSource('cluster-polys') as maplibregl.GeoJSONSource).setData({
         type: 'FeatureCollection',
-        features: polyFeatures as any,
+        features: polyFeatures,
       });
 
       // Store bboxes for orphan area detection in loadAreas().
@@ -284,7 +284,7 @@
 
           if (f.geometry && f.geometry.type !== 'Point') {
             // Derive bbox from polygon ring
-            const ring = (f.geometry as any).coordinates[0] as [number, number][];
+            const ring = f.geometry.coordinates[0];
             if (!ring || ring.length === 0) return null;
             const lons = ring.map((c) => c[0]);
             const lats = ring.map((c) => c[1]);
@@ -346,8 +346,8 @@
           const props = { id: p.id, name: p.name, _color: color, _orphan: isOrphan ? 1 : 0 };
 
           // Prefer the hull polygon computed from actual boulder positions
-          if (p.hull && (p.hull as any).coordinates) {
-            return { type: 'Feature' as const, geometry: p.hull as any, properties: props };
+          if (p.hull?.coordinates) {
+            return { type: 'Feature' as const, geometry: p.hull, properties: props };
           }
 
           // Fallback: bounding box rectangle
@@ -362,11 +362,11 @@
             properties: props,
           };
         })
-        .filter(Boolean);
+        .filter((feature) => feature !== null);
 
       (map.getSource('area-polys') as maplibregl.GeoJSONSource).setData({
         type: 'FeatureCollection',
-        features: polyFeatures as any,
+        features: polyFeatures,
       });
     } catch (e) {
       console.warn('Could not load areas:', e);

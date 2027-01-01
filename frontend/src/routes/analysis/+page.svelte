@@ -348,7 +348,9 @@
 
   // ── Filters ───────────────────────────────────────────────────────────────
   let searchQuery = '';
-  let rainFilter: 4 | 12 | 24 | null = null;   // show areas with rain in last N hours
+  const rainHours = [4, 12, 24] as const;
+  const scoreOptions = [[0.50, '50%'], [0.70, '70%'], [0.85, '85%']] as const;
+  let rainFilter: (typeof rainHours)[number] | null = null;   // show areas with rain in last N hours
   let scoreFilter: number | null = null;          // minimum dryness score
   let quickDryingOnly = false;
 
@@ -458,7 +460,7 @@
 
           <div class="filter-group">
             <span class="filter-label">Rain in last</span>
-            {#each [4, 12, 24] as h (h)}
+            {#each rainHours as h (h)}
               <button class="filter-btn" class:active={rainFilter === h}
                 on:click={() => { rainFilter = rainFilter === h ? null : h; }}>{h}h</button>
             {/each}
@@ -466,7 +468,7 @@
 
           <div class="filter-group">
             <span class="filter-label">Score ≥</span>
-            {#each [[0.50, '50%'], [0.70, '70%'], [0.85, '85%']] as [s, lbl] (s)}
+            {#each scoreOptions as [s, lbl] (s)}
               <button class="filter-btn" class:active={scoreFilter === s}
                 on:click={() => { scoreFilter = scoreFilter === s ? null : s; }}>{lbl}</button>
             {/each}
