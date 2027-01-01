@@ -4,12 +4,14 @@
   import { scoreToColor, scoreToLabel } from '$lib/dryness';
 
   let clusters: ConditionsCluster[] = [];
+  let chartEnd = 0;
   let loading = true;
   let error: string | null = null;
 
   onMount(async () => {
     try {
       const data = await api.getConditions();
+      chartEnd = Math.floor(Date.parse(data.generated_at) / 3600000) * 3600000;
       clusters = data.clusters;
     } catch (e: unknown) {
       error = e instanceof Error ? e.message : 'Failed to load conditions';
@@ -47,8 +49,8 @@
     const W = 360, H = 48;
     const maxMm = Math.max(...hourly.map((r) => r.mm), 0.5);
     const barW = Math.max(1, W / 72);
-    const now = Date.now();
-    const startMs = now - 72 * 3600 * 1000;
+    // Place the latest hour in the final slot, preserving gaps.
+    const startMs = chartEnd - 71 * 3600 * 1000;
 
     return hourly
       .map((r) => {
@@ -96,6 +98,8 @@
       <!-- What affects drying? explanation -->
       <section class="explainer">
         <h2>What affects drying?</h2>
+        <p>Weather estimates can include earlier forecasts. Dryness scores cannot confirm
+          rock conditions or climbing safety. Check the rock on site.</p>
         <div class="factors">
           <div class="factor">
             <span class="icon">🌧</span>
@@ -174,7 +178,7 @@
             {#if c.hourly_rain.length > 0}
               <div class="chart-wrap">
                 <div class="chart-label-row">
-                  <span>72 h ago</span><span>now</span>
+                  <span>72 h ago</span><span>Latest hour</span>
                 </div>
                 <!-- svelte-ignore a11y-missing-attribute -->
                 <div class="chart">{@html rainBarsSvg(c.hourly_rain)}</div>
@@ -182,7 +186,7 @@
             {/if}
 
             <!-- Current conditions -->
-            <div class="section-label">Current conditions</div>
+            <div class="section-label">Latest weather estimate</div>
             <div class="conditions-grid">
               <div class="cond">
                 <span class="cond-icon">🌡</span>
